@@ -1,0 +1,99 @@
+# API Agent 框架配置文件
+auth:
+  # 业务 API 认证策略：bearer | session | apiKey | auto | none
+  strategy: auto
+  options:
+    # bearer / auto：转发前端聊天请求携带的 Token。
+    tokenSource: request_header
+    headerName: Authorization
+    prefix: Bearer
+
+    # bearer 固定 Token 示例（使用时将 tokenSource 改为 config）：
+    # token: ${BACKEND_BEARER_TOKEN}
+
+    # session / auto 降级示例：
+    # loginEndpoint: /api/auth/login
+    # loginMethod: POST
+    # loginContentType: json
+    # loginCredentials:
+    #   username: ${INTERNAL_BOT_USERNAME}
+    #   password: ${INTERNAL_BOT_PASSWORD}
+    # sessionCookieName: JSESSIONID
+
+    # apiKey 示例（使用时把 strategy 改为 apiKey，并将 headerName 改为实际名称）：
+    # headerName: X-API-Key
+    # apiKey: ${BACKEND_API_KEY}
+
+  # 认证服务请求超时（毫秒）
+  requestTimeoutMs: 15000
+  login:
+    endpoint: /api/auth/login
+    method: POST
+    requestMapping:
+      usernameField: username
+      passwordField: password
+    responseTokenPath: data.token
+  registration:
+    endpoint: /api/auth/register
+    method: POST
+    requestMapping:
+      usernameField: username
+      passwordField: password
+      emailField: email
+    responseTokenPath: data.token
+
+llm:
+  model: gpt-4o
+  baseUrl: https://api.openai.com/v1
+  apiKey: ${OPENAI_API_KEY}
+  temperature: 0.7
+  maxTokens: 4096
+  topP: 0.9
+  maxSteps: 5
+  systemPrompt: 你是一个 API 助手。根据用户意图选择合适的工具，工具失败时清楚解释原因，不要编造 API 返回值。
+
+# ---------- SideCar KnowledgeBase ----------
+knowledge:
+  # 默认不携带任何领域数据。需要外挂结构化知识时设为 true，并在 sources 中声明 CSV/YAML 来源。
+  enabled: false
+  maxEntriesPerSource: 1000
+  sources: []
+  # 来源示例：
+  # sources:
+  #   - id: domain-codes
+  #     file: ./knowledge/domain-codes.csv
+  #     format: csv
+  #     description: 领域名称、别名与接口编码的映射
+  #     usage: 当接口参数要求机器编码时，从本 SideCar KnowledgeBase 选择 code。
+  #     fields:
+  #       code: code
+  #       label: label
+  #       aliases: aliases
+  #       description: description
+  #     aliasesSeparator: "|"
+
+server:
+  baseUrl: http://localhost:8080
+
+frontend:
+  appName: API Agent
+  host: 0.0.0.0
+  port: 5173
+  publicUrl: http://localhost:5173
+
+backend:
+  port: 3001
+
+# ---------- 动态工具执行配置 ----------
+tools:
+  timeoutMs: 15000
+  maxResponseBytes: 51200
+  maxRetries: 1
+  # 认证端点默认不暴露给 LLM，防止 Agent 索要用户名、密码或自行重新登录。
+  excludedOperationIds:
+    - login
+    - register
+    - authenticate
+    - signin
+  # 可按 operationId（动态工具名）配置 JMESPath，只把关键字段交给 LLM。
+  jmesPathByTool: {}

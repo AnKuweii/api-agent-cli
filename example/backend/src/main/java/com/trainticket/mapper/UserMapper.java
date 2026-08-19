@@ -1,0 +1,18 @@
+package com.trainticket.mapper;
+
+import com.trainticket.entity.User;
+import org.apache.ibatis.annotations.Mapper;
+
+@Mapper
+public interface UserMapper {
+
+    int insert(User user);
+
+    User selectById(Long id);
+
+    User selectByUsername(String username);
+
+    int countByUsername(String username);
+
+    int countByIdCard(String idCard);
+}

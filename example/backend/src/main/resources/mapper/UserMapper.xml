@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.trainticket.mapper.UserMapper">
+
+    <insert id="insert" parameterType="com.trainticket.entity.User"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_user (username, password, real_name, id_card, phone, role)
+        VALUES (#{username}, #{password}, #{realName}, #{idCard}, #{phone}, #{role})
+    </insert>
+
+    <select id="selectById" resultType="com.trainticket.entity.User">
+        SELECT *
+        FROM t_user
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByUsername" resultType="com.trainticket.entity.User">
+        SELECT *
+        FROM t_user
+        WHERE username = #{username}
+    </select>
+
+    <select id="countByUsername" resultType="int">
+        SELECT COUNT(*)
+        FROM t_user
+        WHERE username = #{username}
+    </select>
+
+    <select id="countByIdCard" resultType="int">
+        SELECT COUNT(*)
+        FROM t_user
+        WHERE id_card = #{idCard}
+    </select>
+</mapper>

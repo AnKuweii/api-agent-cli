@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.trainticket.mapper.OrderMapper">
+
+    <insert id="insert" parameterType="com.trainticket.entity.Order"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_order (
+            order_number, user_id, train_id, from_station_id, to_station_id,
+            travel_date, departure_time, arrival_time, seat_type, price,
+            passenger_name, id_card, status, create_time
+        )
+        VALUES (
+            #{orderNumber}, #{userId}, #{trainId}, #{fromStationId}, #{toStationId},
+            #{travelDate}, #{departureTime}, #{arrivalTime}, #{seatType}, #{price},
+            #{passengerName}, #{idCard}, #{status}, #{createTime}
+        )
+    </insert>
+
+    <select id="selectByOrderNumber" resultType="com.trainticket.entity.Order">
+        SELECT *
+        FROM t_order
+        WHERE order_number = #{orderNumber}
+    </select>
+
+    <update id="updateStatus">
+        UPDATE t_order
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectUserOrders" resultType="com.trainticket.dto.OrderResponse">
+        SELECT
+            o.id,
+            o.order_number,
+            t.train_number,
+            fs.name AS from_station,
+            ts.name AS to_station,
+            DATE_FORMAT(o.travel_date, '%Y-%m-%d') AS travel_date,
+            o.departure_time,
+            o.arrival_time,
+            o.seat_type,
+            o.price,
+            o.passenger_name,
+            o.id_card,
+            o.status,
+            DATE_FORMAT(o.create_time, '%Y-%m-%d %H:%i:%s') AS create_time
+        FROM t_order o
+        LEFT JOIN t_train t ON o.train_id = t.id
+        LEFT JOIN t_station fs ON o.from_station_id = fs.id
+        LEFT JOIN t_station ts ON o.to_station_id = ts.id
+        WHERE o.user_id = #{userId}
+        ORDER BY o.create_time DESC
+    </select>
+</mapper>

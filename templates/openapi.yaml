@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info:
+  title: Generic REST API
+  version: 1.0.0
+  description: Replace this file with the OpenAPI document for your target RESTful backend.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Check the target API health
+      security: []
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,72 @@
+# 仿12306订票系统 API Agent 示例配置
+auth:
+  strategy: auto
+  options:
+    tokenSource: request_header
+    headerName: Authorization
+    prefix: Bearer
+  requestTimeoutMs: 15000
+  login:
+    endpoint: /api/auth/login
+    method: POST
+    requestMapping:
+      usernameField: username
+      passwordField: password
+    responseTokenPath: data.token
+  registration:
+    endpoint: /api/auth/register
+    method: POST
+    requestMapping:
+      usernameField: username
+      passwordField: password
+      emailField: email
+    responseTokenPath: data.token
+
+llm:
+  model: gpt-4o
+  baseUrl: https://api.openai.com/v1
+  apiKey: ${OPENAI_API_KEY}
+  temperature: 0.7
+  maxTokens: 4096
+  topP: 0.9
+  maxSteps: 5
+  systemPrompt: 你是一个火车票 API 助手。根据用户需求查询车次、预订车票或管理订单；工具失败时清楚解释原因，不要编造 API 返回值。
+
+knowledge:
+  enabled: true
+  maxEntriesPerSource: 1000
+  sources:
+    - id: train-stations
+      file: ./knowledge/stations.csv
+      format: csv
+      description: 中国铁路车站的自然语言名称、别名与接口机器编码映射
+      usage: 当工具参数要求出发站或到达站编码时，使用本 SideCar KnowledgeBase；不要把中文站名直接传给编码参数。
+      fields:
+        code: code
+        label: name
+        aliases: aliases
+        description: description
+      aliasesSeparator: "|"
+
+server:
+  baseUrl: http://localhost:8080
+
+frontend:
+  appName: 12306 API Agent
+  host: 0.0.0.0
+  port: 5173
+  publicUrl: http://localhost:5173
+
+backend:
+  port: 3001
+
+tools:
+  timeoutMs: 15000
+  maxResponseBytes: 51200
+  maxRetries: 1
+  excludedOperationIds:
+    - login
+    - register
+    - authenticate
+    - signin
+  jmesPathByTool: {}

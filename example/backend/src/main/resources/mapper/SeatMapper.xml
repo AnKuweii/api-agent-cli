@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.trainticket.mapper.SeatMapper">
+
+    <select id="selectByTrainIdAndTravelDate" resultType="com.trainticket.entity.Seat">
+        SELECT *
+        FROM t_seat
+        WHERE train_id = #{trainId}
+          AND travel_date = #{travelDate}
+    </select>
+
+    <select id="selectByTrainIdAndTravelDateAndSeatType" resultType="com.trainticket.entity.Seat">
+        SELECT *
+        FROM t_seat
+        WHERE train_id = #{trainId}
+          AND travel_date = #{travelDate}
+          AND seat_type = #{seatType}
+    </select>
+
+    <update id="updateRemaining">
+        UPDATE t_seat
+        SET remaining = #{remaining}
+        WHERE id = #{id}
+    </update>
+</mapper>

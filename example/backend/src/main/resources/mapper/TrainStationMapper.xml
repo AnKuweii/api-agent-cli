@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.trainticket.mapper.TrainStationMapper">
+
+    <select id="selectByTrainIdOrderByStopOrderAsc" resultType="com.trainticket.entity.TrainStation">
+        SELECT *
+        FROM t_train_station
+        WHERE train_id = #{trainId}
+        ORDER BY stop_order ASC
+    </select>
+
+    <select id="selectByTrainIdAndStationIds" resultType="com.trainticket.entity.TrainStation">
+        SELECT *
+        FROM t_train_station
+        WHERE train_id = #{trainId}
+          AND station_id IN
+        <foreach collection="stationIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="selectByStationId" resultType="com.trainticket.entity.TrainStation">
+        SELECT *
+        FROM t_train_station
+        WHERE station_id = #{stationId}
+    </select>
+</mapper>

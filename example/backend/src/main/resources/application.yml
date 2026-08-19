@@ -1,0 +1,56 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: train-ticket-backend
+
+  # ====== MySQL 数据库 ======
+  datasource:
+    url: jdbc:mysql://localhost:3306/train_ticket?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: 1234
+
+  sql:
+    init:
+      mode: always              # 每次启动执行 schema.sql 和 data.sql
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+      encoding: UTF-8           # 强制使用UTF-8读取SQL文件（Windows下默认GBK会导致中文乱码）
+
+
+# ====== Logging 配置 ======
+logging:
+  level:
+    # 这里的路径要换成你项目中 Mapper 接口所在的包
+    com.trainticket.mapper: DEBUG
+
+# ====== MyBatis 配置 ======
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.trainticket.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# ====== JWT 密钥（生产环境请更换） ======
+app:
+  jwt:
+    secret: "dGhpc0lzQVZlcnlTZWNyZXRBbmRMb25nU2VjcmV0S2V5Rm9ySldUVG9rZW5HZW5lcmF0aW9u"
+    expiration-ms: 86400000    # 24 小时
+
+# ====== SpringDoc OpenAPI 配置 ======
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  default-produces-media-type: application/json

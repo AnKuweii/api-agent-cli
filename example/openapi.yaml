@@ -1,0 +1,857 @@
+openapi: "3.0.3"
+info:
+  title: "仿12306火车票预订系统 API"
+  version: "1.0.0"
+  description: |
+    火车票预订系统的完整 API 规范。包含用户认证、车次查询、购票下单、订单管理等接口。
+
+    ## 认证方式
+    除认证接口外，其余接口均需在请求头中携带 JWT Token：
+    ```
+    Authorization: Bearer <token>
+    ```
+
+    ## 响应格式
+    所有接口统一返回以下格式：
+    ```json
+    { "code": 200, "message": "success", "data": ... }
+    ```
+
+    ## 错误码
+    | code | 说明 |
+    |------|------|
+    | 200  | 成功 |
+    | 400  | 请求参数错误 |
+    | 401  | 未认证或 Token 过期 |
+    | 500  | 服务器内部错误 |
+  contact:
+    name: MXS
+    email: mxs@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8080
+    description: 本地开发环境
+  - url: http://localhost:3000
+    description: Vite 前端开发代理（/api -> :8080）
+
+tags:
+  - name: 认证管理
+    description: 用户注册、登录、JWT 认证
+  - name: 车次查询
+    description: 列车时刻表查询、余票查询
+  - name: 订单管理
+    description: 购票下单、取消订单、订单查询
+
+# ===================== 安全定义 =====================
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        在请求头中携带 JWT Token：
+
+        Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+
+  # ===================== 公共 Schema 定义 =====================
+  schemas:
+
+    # ---- 通用响应包装 ----
+    ApiResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: 业务状态码，200 表示成功
+          example: 200
+        message:
+          type: string
+          description: 响应消息
+          example: success
+        data:
+          description: 响应数据（具体类型由各接口决定）
+      required:
+        - code
+        - message
+
+    # ---- 认证相关 ----
+    LoginRequest:
+      type: object
+      description: 登录请求
+      properties:
+        username:
+          type: string
+          description: 用户名
+          example: admin
+        password:
+          type: string
+          description: 密码
+          example: "123456"
+      required:
+        - username
+        - password
+
+    RegisterRequest:
+      type: object
+      description: 注册请求
+      properties:
+        username:
+          type: string
+          description: 用户名
+          minLength: 3
+          maxLength: 20
+          example: zhangsan
+        password:
+          type: string
+          description: 密码
+          minLength: 6
+          maxLength: 20
+          example: "123456"
+        realName:
+          type: string
+          description: 真实姓名
+          example: 张三
+        idCard:
+          type: string
+          description: 身份证号，18 位
+          pattern: '^\d{17}[\dXx]$'
+          example: "110101199001011234"
+        phone:
+          type: string
+          description: 手机号
+          pattern: '^1[3-9]\d{9}$'
+          example: "13800138000"
+      required:
+        - username
+        - password
+        - realName
+        - idCard
+        - phone
+
+    LoginResponse:
+      type: object
+      description: 登录响应
+      properties:
+        token:
+          type: string
+          description: JWT Token
+          example: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiJ9.xxx
+        tokenType:
+          type: string
+          description: Token 类型
+          example: Bearer
+        username:
+          type: string
+          description: 用户名
+          example: admin
+        realName:
+          type: string
+          description: 真实姓名
+          example: 管理员
+      required:
+        - token
+        - tokenType
+        - username
+        - realName
+
+    # ---- 车次查询 ----
+    TrainSearchRequest:
+      type: object
+      description: 车次查询请求
+      properties:
+        fromStation:
+          type: string
+          description: 出发站编码
+          example: BJP
+        toStation:
+          type: string
+          description: 到达站编码
+          example: SHH
+        travelDate:
+          type: string
+          format: date
+          description: 出行日期
+          example: "2026-08-01"
+      required:
+        - fromStation
+        - toStation
+        - travelDate
+
+    TrainSearchResponse:
+      type: object
+      description: 车次查询结果
+      properties:
+        trainNumber:
+          type: string
+          description: 车次号
+          example: G101
+        trainType:
+          type: string
+          description: 列车类型（G/D/C/Z/T/K）
+          enum: [G, D, C, Z, T, K]
+          example: G
+        fromStation:
+          type: string
+          description: 出发站名称
+          example: 北京南
+        toStation:
+          type: string
+          description: 到达站名称
+          example: 上海虹桥
+        departureTime:
+          type: string
+          description: 出发时间 HH:mm
+          example: "06:00"
+        arrivalTime:
+          type: string
+          description: 到达时间 HH:mm
+          example: "10:28"
+        duration:
+          type: string
+          description: 运行时长
+          example: 4时28分
+        seats:
+          type: array
+          description: 座位信息列表
+          items:
+            $ref: '#/components/schemas/SeatInfo'
+      required:
+        - trainNumber
+        - trainType
+        - fromStation
+        - toStation
+        - departureTime
+        - arrivalTime
+        - duration
+        - seats
+
+    SeatInfo:
+      type: object
+      description: 座位信息
+      properties:
+        seatType:
+          type: string
+          description: 座位类型
+          enum:
+            - 商务座
+            - 一等座
+            - 二等座
+            - 软卧
+            - 硬卧
+            - 硬座
+            - 无座
+          example: 二等座
+        price:
+          type: number
+          format: double
+          description: 票价（元）
+          example: 553.0
+        remaining:
+          type: integer
+          description: 剩余票数
+          example: 5
+      required:
+        - seatType
+        - price
+        - remaining
+
+    # ---- 订单相关 ----
+    BookingRequest:
+      type: object
+      description: 购票请求
+      properties:
+        trainNumber:
+          type: string
+          description: 车次号
+          example: G101
+        fromStation:
+          type: string
+          description: 出发站编码
+          example: BJP
+        toStation:
+          type: string
+          description: 到达站编码
+          example: SHH
+        travelDate:
+          type: string
+          format: date
+          description: 出行日期
+          example: "2026-08-01"
+        seatType:
+          type: string
+          description: 座位类型
+          example: 二等座
+        passengerName:
+          type: string
+          description: 乘客姓名
+          minLength: 2
+          example: 张三
+        idCard:
+          type: string
+          description: 身份证号，18 位
+          pattern: '^\d{17}[\dXx]$'
+          example: "110101199001011234"
+      required:
+        - trainNumber
+        - fromStation
+        - toStation
+        - travelDate
+        - seatType
+        - passengerName
+        - idCard
+
+    OrderResponse:
+      type: object
+      description: 订单信息
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 订单 ID（内部主键）
+          example: 1
+        orderNumber:
+          type: string
+          description: 订单号
+          example: T20260728001
+        trainNumber:
+          type: string
+          description: 车次号
+          example: G101
+        trainType:
+          type: string
+          description: 列车类型
+          enum: [G, D, C, Z, T, K]
+          example: G
+        fromStation:
+          type: string
+          description: 出发站名称
+          example: 北京南
+        toStation:
+          type: string
+          description: 到达站名称
+          example: 上海虹桥
+        travelDate:
+          type: string
+          format: date
+          description: 出行日期
+          example: "2026-08-01"
+        departureTime:
+          type: string
+          description: 出发时间
+          example: "06:00"
+        arrivalTime:
+          type: string
+          description: 到达时间
+          example: "10:28"
+        seatType:
+          type: string
+          description: 座位类型
+          example: 二等座
+        price:
+          type: number
+          format: double
+          description: 票价（元）
+          example: 553.0
+        passengerName:
+          type: string
+          description: 乘客姓名
+          example: 张三
+        idCard:
+          type: string
+          description: 身份证号
+          example: "110101********1234"
+        status:
+          type: string
+          description: 订单状态
+          enum:
+            - PAID
+            - CANCELLED
+            - COMPLETED
+          example: PAID
+        createTime:
+          type: string
+          description: 下单时间
+          example: "2026-07-29 14:30:00"
+      required:
+        - id
+        - orderNumber
+        - trainNumber
+        - fromStation
+        - toStation
+        - travelDate
+        - departureTime
+        - arrivalTime
+        - seatType
+        - price
+        - passengerName
+        - idCard
+        - status
+        - createTime
+
+    # ---- 错误响应 ----
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: 错误码
+          example: 400
+        message:
+          type: string
+          description: 错误信息
+          example: 用户名不能为空
+        data:
+          type: object
+          nullable: true
+          example: null
+      required:
+        - code
+        - message
+
+# ===================== 接口定义 =====================
+paths:
+
+  # ======================= 认证管理 =======================
+  /api/auth/register:
+    post:
+      tags:
+        - 认证管理
+      summary: 用户注册
+      description: 注册新用户，自动分配 USER 角色。用户名和身份证号不可重复。
+      operationId: register
+      security: []  # 注册接口无需认证
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            examples:
+              注册示例:
+                summary: 普通用户注册
+                value:
+                  username: zhangsan
+                  password: "123456"
+                  realName: 张三
+                  idCard: "110101199001011234"
+                  phone: "13800138000"
+      responses:
+        '200':
+          description: 注册成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                            example: 1
+                          username:
+                            type: string
+                            example: zhangsan
+                          realName:
+                            type: string
+                            example: 张三
+                          phone:
+                            type: string
+                            example: "13800138000"
+        '400':
+          description: 参数校验失败（如用户名重复、身份证号重复等）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: 400
+                message: 用户名已存在
+                data: null
+
+  /api/auth/login:
+    post:
+      tags:
+        - 认证管理
+      summary: 用户登录
+      description: 使用用户名和密码登录，成功返回 JWT Token。Token 用于后续接口认证。
+      operationId: login
+      security: []  # 登录接口无需认证
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              管理员登录:
+                summary: 管理员账号
+                value:
+                  username: admin
+                  password: "123456"
+              测试账号:
+                summary: 测试账号
+                value:
+                  username: test
+                  password: "123456"
+      responses:
+        '200':
+          description: 登录成功，返回 JWT Token
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: 用户名或密码错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: 401
+                message: 用户名或密码错误
+                data: null
+
+  # ======================= 车次查询 =======================
+  /api/trains/search:
+    post:
+      tags:
+        - 车次查询
+      summary: 查询车次
+      description: |
+        根据出发站、到达站和出行日期查询可购车次及余票信息。
+
+        返回所有满足条件的车次，包含每种座位类型的票价和剩余票数。
+
+        站位要求：出发站在到达站之前（即 stopOrder 递增）。
+      operationId: searchTrains
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainSearchRequest'
+            examples:
+              北京到上海:
+                summary: 京沪高铁查询
+                value:
+                  fromStation: BJP
+                  toStation: SHH
+                  travelDate: "2026-08-01"
+              广州到深圳:
+                summary: 广深线查询
+                value:
+                  fromStation: GZQ
+                  toStation: SZQ
+                  travelDate: "2026-08-01"
+      responses:
+        '200':
+          description: 查询成功，返回车次列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/TrainSearchResponse'
+              example:
+                code: 200
+                message: success
+                data:
+                  - trainNumber: G101
+                    trainType: G
+                    fromStation: 北京南
+                    toStation: 上海虹桥
+                    departureTime: "06:00"
+                    arrivalTime: "10:28"
+                    duration: 4时28分
+                    seats:
+                      - seatType: 商务座
+                        price: 1748.0
+                        remaining: 8
+                      - seatType: 一等座
+                        price: 933.0
+                        remaining: 12
+                      - seatType: 二等座
+                        price: 553.0
+                        remaining: 5
+                  - trainNumber: G103
+                    trainType: G
+                    fromStation: 北京南
+                    toStation: 上海虹桥
+                    departureTime: "06:20"
+                    arrivalTime: "10:52"
+                    duration: 4时32分
+                    seats:
+                      - seatType: 商务座
+                        price: 1748.0
+                        remaining: 3
+                      - seatType: 一等座
+                        price: 933.0
+                        remaining: 0
+                      - seatType: 二等座
+                        price: 553.0
+                        remaining: 15
+        '400':
+          description: 参数校验失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: 400
+                message: 出发站不能为空
+                data: null
+        '401':
+          description: 未登录或 Token 过期
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: 401
+                message: Token 已过期，请重新登录
+                data: null
+
+  # ======================= 订单管理 =======================
+  /api/orders/book:
+    post:
+      tags:
+        - 订单管理
+      summary: 购票下单
+      description: |
+        提交购票请求，系统将执行以下操作：
+        1. 校验车次、站点、座位类型
+        2. 扣减对应座位的剩余票数
+        3. 生成订单（状态为 PAID）
+        4. 返回订单详情
+      operationId: bookOrder
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          description: JWT Token，格式 Bearer eyJ...
+          schema:
+            type: string
+            example: Bearer eyJhbGciOiJIUzI1NiJ9...
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingRequest'
+            examples:
+              购票示例:
+                summary: 购买一张二等座
+                value:
+                  trainNumber: G101
+                  fromStation: BJP
+                  toStation: SHH
+                  travelDate: "2026-08-01"
+                  seatType: 二等座
+                  passengerName: 张三
+                  idCard: "110101199001011234"
+      responses:
+        '200':
+          description: 购票成功，返回订单信息
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: 参数校验失败或业务错误（如无票、站点不匹配）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: 400
+                message: 该车次余票不足
+                data: null
+        '401':
+          description: 未登录或 Token 过期
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务器内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/orders/my:
+    get:
+      tags:
+        - 订单管理
+      summary: 我的订单
+      description: |
+        查询当前登录用户的所有订单，按创建时间倒序排列。
+
+        注意：当前版本**不支持分页**，会返回全部订单。
+      operationId: getMyOrders
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          description: JWT Token
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功，返回订单列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OrderResponse'
+              example:
+                code: 200
+                message: success
+                data:
+                  - id: 1
+                    orderNumber: T20260728001
+                    trainNumber: G101
+                    trainType: G
+                    fromStation: 北京南
+                    toStation: 上海虹桥
+                    travelDate: "2026-08-01"
+                    departureTime: "06:00"
+                    arrivalTime: "10:28"
+                    seatType: 二等座
+                    price: 553.0
+                    passengerName: 张三
+                    idCard: "110101********1234"
+                    status: PAID
+                    createTime: "2026-07-28 14:30:00"
+                  - id: 2
+                    orderNumber: T20260729001
+                    trainNumber: G103
+                    trainType: G
+                    fromStation: 北京南
+                    toStation: 上海虹桥
+                    travelDate: "2026-08-02"
+                    departureTime: "06:20"
+                    arrivalTime: "10:52"
+                    seatType: 一等座
+                    price: 933.0
+                    passengerName: 张三
+                    idCard: "110101********1234"
+                    status: CANCELLED
+                    createTime: "2026-07-28 16:00:00"
+        '401':
+          description: 未登录或 Token 过期
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/orders/cancel/{orderNumber}:
+    post:
+      tags:
+        - 订单管理
+      summary: 取消订单
+      description: |
+        取消指定订单。系统会：
+        1. 校验订单归属（只能取消自己的订单）
+        2. 校验订单状态（只有 PAID 状态可取消）
+        3. 将订单状态设为 CANCELLED
+        4. 恢复对应座位的库存
+      operationId: cancelOrder
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          description: JWT Token
+          schema:
+            type: string
+        - name: orderNumber
+          in: path
+          required: true
+          description: 订单号
+          schema:
+            type: string
+            example: T20260728001
+      responses:
+        '200':
+          description: 取消成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        nullable: true
+                        example: null
+              example:
+                code: 200
+                message: 订单已取消
+                data: null
+        '400':
+          description: 业务错误（如订单不存在、非本人订单、订单状态不允许取消）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                订单不存在:
+                  value:
+                    code: 400
+                    message: 订单不存在
+                    data: null
+                非本人订单:
+                  value:
+                    code: 400
+                    message: 无权操作该订单
+                    data: null
+                状态不允许:
+                  value:
+                    code: 400
+                    message: 订单状态不允许取消
+                    data: null
+        '401':
+          description: 未登录或 Token 过期
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
