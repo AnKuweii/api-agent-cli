@@ -28,6 +28,11 @@ npm start
 
 前端默认运行在 `http://localhost:5173`，Agent 后端默认运行在 `http://localhost:3001`。
 
+## 独立示例
+
+- [仿 12306 订票系统](example/README.md)：Spring Boot、MySQL、JWT 与车站知识库的完整业务示例。
+- [图书馆借阅系统](examples/library-catalog/README.md)：无需外部服务依赖的 Node.js RESTful 后端示例，独立使用 `8081`、`3002` 和 `5174` 端口。
+
 ## 配置说明
 
 - `auth`：登录/注册请求字段映射和 Token 响应路径。

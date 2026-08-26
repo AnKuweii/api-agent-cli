@@ -1,0 +1,204 @@
+openapi: 3.0.3
+info:
+  title: 图书馆借阅系统 API
+  version: 1.0.0
+  description: 用于演示 API Agent 对接通用 RESTful 后端的独立图书馆服务。
+servers:
+  - url: http://localhost:8081
+security:
+  - BearerAuth: []
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: 查看服务状态
+      security: []
+      responses:
+        '200':
+          description: 服务正常
+  /api/auth/login:
+    post:
+      operationId: login
+      summary: 用户登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: 登录成功
+  /api/auth/register:
+    post:
+      operationId: register
+      summary: 用户注册
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: 注册成功
+  /api/books:
+    get:
+      operationId: searchBooks
+      summary: 按关键词或分类查询图书
+      security: []
+      parameters:
+        - name: query
+          in: query
+          description: 匹配书名、作者或分类的关键词
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: 图书分类
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 图书列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookListResponse'
+  /api/books/{bookId}:
+    get:
+      operationId: getBook
+      summary: 查看单本图书详情
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '200':
+          description: 图书详情
+        '404':
+          description: 图书不存在
+  /api/loans:
+    post:
+      operationId: borrowBook
+      summary: 借阅图书
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BorrowRequest'
+      responses:
+        '200':
+          description: 借阅成功
+        '401':
+          description: 未登录
+        '409':
+          description: 图书无库存
+  /api/loans/mine:
+    get:
+      operationId: getMyLoans
+      summary: 查询我的借阅记录
+      responses:
+        '200':
+          description: 借阅记录
+        '401':
+          description: 未登录
+  /api/loans/{loanId}/return:
+    post:
+      operationId: returnBook
+      summary: 归还图书
+      parameters:
+        - $ref: '#/components/parameters/LoanId'
+      responses:
+        '200':
+          description: 归还成功
+        '401':
+          description: 未登录
+        '403':
+          description: 无权操作
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Demo token
+  parameters:
+    BookId:
+      name: bookId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: BK-1001
+    LoanId:
+      name: loanId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: LN-0001
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: librarian
+        password:
+          type: string
+          example: '123456'
+    RegisterRequest:
+      allOf:
+        - $ref: '#/components/schemas/LoginRequest'
+        - type: object
+          properties:
+            displayName:
+              type: string
+              example: 王小明
+    BorrowRequest:
+      type: object
+      required: [bookId]
+      properties:
+        bookId:
+          type: string
+          description: 要借阅的图书编号
+          example: BK-1001
+        borrowerName:
+          type: string
+          description: 借阅人显示名称，留空时使用登录用户名称
+    Book:
+      type: object
+      required: [id, title, author, category, availableCopies, available]
+      properties:
+        id:
+          type: string
+          example: BK-1001
+        title:
+          type: string
+          example: 深入理解计算机系统
+        author:
+          type: string
+          example: Randal E. Bryant
+        category:
+          type: string
+          example: 计算机
+        availableCopies:
+          type: integer
+          example: 3
+        available:
+          type: boolean
+          example: true
+    BookListResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Book'
