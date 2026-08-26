@@ -1,6 +1,8 @@
 node_modules/
 dist/
 test/
+!example/test/
+!example/test/api-smoke-test.sh
 .env
 *.log
 .DS_Store

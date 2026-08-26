@@ -76,6 +76,16 @@ npm start
 - 使用 `knowledge/stations.csv` 将自然语言地点映射为后端要求的编码
 - 使用 `knowledge.maxEntriesPerSource` 控制每个知识来源的最大注入条数
 
+## 4. 接口测试
+
+后端启动后，可运行覆盖登录、查票、下单、查询订单和取消订单的端到端 smoke test：
+
+```bash
+bash example/test/api-smoke-test.sh
+```
+
+详细的前置条件、环境变量和手工 `curl` 调用见 [API_TESTING.md](API_TESTING.md)。测试脚本默认使用明天作为出行日期，适配初始化数据只生成未来 7 天库存的行为。
+
 ## 切换 CSV/YAML 知识来源
 
 默认配置使用 CSV。若要验证 YAML 加载，只需修改 `agent.config.yaml`：
